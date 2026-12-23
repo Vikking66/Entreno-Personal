@@ -59,7 +59,8 @@ function suggest(e,date){
 
 // ---------- Sesión del día ----------
 let plan=null,cur=null,EX=[];
-function setSel(d){sel=d;plan=DAYMAP[dOf(d).getDay()]||null;cur=S.logs[d]&&S.logs[d].plan===plan?S.logs[d]:null;}
+const planDe=d=>CAMBIOS[d]||DAYMAP[dOf(d).getDay()]||null;
+function setSel(d){sel=d;plan=planDe(d);cur=S.logs[d]&&S.logs[d].plan===plan?S.logs[d]:null;}
 function ensureCur(){
   EX=exercises(plan,sel);
   if(!cur){cur={date:sel,plan,sets:{},bw:'',fin:''};}
@@ -72,7 +73,7 @@ function save(){cur.ts=Date.now();S.logs[cur.date]=cur;persist();}
 function renderWeek(){
   const ph=phase(wkOf(WEEK[0]));
   $('weekLbl').textContent='Semana '+(wkOf(WEEK[0])+1)+' · '+(ph.back?'vuelta':ph.deload?'descarga':'bloque '+ph.block+', semana '+(ph.blockWeek+1)+' de 3');
-  $('week').innerHTML=WEEK.map(d=>{const dt=dOf(d),p=DAYMAP[dt.getDay()],l=S.logs[d],done=l&&Object.values(l.sets||{}).flat().some(s=>s.done);
+  $('week').innerHTML=WEEK.map(d=>{const dt=dOf(d),p=planDe(d),l=S.logs[d],done=l&&Object.values(l.sets||{}).flat().some(s=>s.done);
     const lab=PLANS[p].s;
     return `<button type="button" data-d="${d}" aria-pressed="${d===sel}" class="${d===today?'today':''} ${done?'done':''}" aria-label="${dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'})}"><small>${DN[dt.getDay()]}</small><b>${dt.getDate()}</b><em>${done?'✓':lab}</em></button>`}).join('');
 }
@@ -100,9 +101,9 @@ function dibuja(ms){
 const carga=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 (async()=>{try{await Promise.all([carga('modelo.js'),carga('figura3d.js')]);const m=Figura3D(HUMANO);await m.listo;motor=m;requestAnimationFrame(dibuja)}catch(e){document.body.classList.add('sin3d')}})();
 function render(){
-  renderWeek();renderWalk();
+  renderWeek();renderWalk();renderPeso();
   const dt=dOf(sel);
-  if(!plan){$('ttl').textContent='Descanso';$('sub').textContent=dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+' · sin pesas';$('session').hidden=true;$('restDay').hidden=false;$('weekNote').hidden=true;$('bw2').value=(S.logs[sel]?.bw)||'';return}
+  if(!plan){$('ttl').textContent='Descanso';$('sub').textContent=dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+' · sin pesas';$('session').hidden=true;$('restDay').hidden=false;$('weekNote').hidden=true;return}
   $('session').hidden=false;$('restDay').hidden=true;
   ensureCur();
   const ph=EX[0].ph;
@@ -129,7 +130,7 @@ function render(){
     L.append(c);
   });
   $('finTxt').textContent=FIN[(EX[0].w*7+dt.getDay())%FIN.length];
-  $('finMin').value=cur.fin||'';$('bw').value=cur.bw||'';
+  $('finMin').value=cur.fin||'';
   const tot=EX.reduce((a,e)=>a+e.sets,0),dn=EX.reduce((a,e)=>a+cur.sets[e.id].filter(s=>s.done).length,0);
   $('goalBig').textContent=dn+' / '+tot+' series';$('goalBar').style.width=(tot?dn/tot*100:0)+'%';
   const running=!!cur.start&&!cur.dur;
@@ -140,8 +141,17 @@ function render(){
   else if(!running) $('clock').hidden=true;
 }
 $('finMin').oninput=e=>{if(cur){cur.fin=e.target.value;save()}};
-$('bw').oninput=e=>{if(cur){cur.bw=e.target.value;save()}};
-$('bw2').oninput=e=>{const l=S.logs[sel]||(S.logs[sel]={date:sel,plan:null,sets:{}});l.bw=e.target.value;persist()};
+// ---------- Peso corporal: se pide cada mes; a partir del mes y medio, con aviso ----------
+const PESO_CADA=30,PESO_TOPE=45,num=v=>parseFloat(String(v??'').replace(',','.'))||0;
+S.pesos=S.pesos||{};
+function pesos(){const o={};Object.values(S.logs).forEach(l=>{if(num(l.bw))o[l.date]=num(l.bw)});Object.entries(S.pesos||{}).forEach(([d,v])=>{if(num(v))o[d]=num(v)});return Object.entries(o).sort((x,y)=>x[0]<y[0]?-1:1)}
+function renderPeso(){
+  const p=pesos().filter(x=>x[0]<today),u=p[p.length-1],dias=u?Math.round((dOf(today)-dOf(u[0]))/864e5):null;
+  $('pesoCard').hidden=u!=null&&dias<PESO_CADA;
+  $('pesoTxt').textContent=!u?'Apunta tu peso de partida. Te lo volveré a pedir dentro de un mes.':(dias>=PESO_TOPE?'Ya ha pasado más de mes y medio':'Ha pasado un mes')+' desde la última vez: '+fmt(u[1])+' kg. Mejor por la mañana y en ayunas.';
+  if(document.activeElement!==$('bw')){const h=(S.pesos||{})[today];$('bw').value=h?fmt(h):''}
+}
+$('bw').oninput=e=>{S.pesos=S.pesos||{};const v=num(e.target.value);if(v)S.pesos[today]=v;else delete S.pesos[today];persist()};
 $('week').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSel(b.dataset.d);render();window.scrollTo({top:0})};
 
 // ---------- Cronómetro y descansos ----------
@@ -198,8 +208,9 @@ function renderProg(){
   const sel2=$('exSel'),keep=sel2.value;sel2.innerHTML=Object.keys(ids).map(id=>`<option value="${id}">${names[id]||id}</option>`).join('')||'<option>—</option>';if(ids[keep])sel2.value=keep;
   const id=sel2.value,pts=logs.filter(l=>l.sets[id]?.some(s=>s.done&&+s.kg));
   chart($('chEx'),pts.map(l=>Math.max(...l.sets[id].filter(s=>s.done).map(s=>+s.kg||0))),{type:'line',fmtY:v=>v+'',labels:pts.map(l=>dOf(l.date).getDate()+'/'+(dOf(l.date).getMonth()+1))});
-  const bws=Object.values(S.logs).filter(l=>+String(l.bw).replace(',','.')).sort((a,b)=>a.date<b.date?-1:1);
-  chart($('chBw'),bws.map(l=>+String(l.bw).replace(',','.')),{type:'line',labels:bws.map(l=>dOf(l.date).getDate()+'/'+(dOf(l.date).getMonth()+1))});
+  const bws=pesos(),dm=d=>dOf(d).getDate()+'/'+(dOf(d).getMonth()+1);
+  chart($('chBw'),bws.map(x=>x[1]),{type:'line',labels:bws.map(x=>dm(x[0]))});
+  if(bws.length){const n=dOf(bws[bws.length-1][0]);n.setDate(n.getDate()+PESO_CADA);$('pesoProx').textContent='Próximo pesaje: a partir del '+n.toLocaleDateString('es-ES',{day:'numeric',month:'long'})+'.'}else $('pesoProx').textContent='';
   $('histEmpty').hidden=logs.length>0;
   $('hist').innerHTML=logs.slice().reverse().slice(0,30).map(l=>{let n=0,v=0;Object.values(l.sets).forEach(a=>a.forEach(s=>{if(s.done){n++;v+=(+s.kg||0)*(+s.reps||0)}}));
     return `<tr><td>${dOf(l.date).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</td><td>${PLANS[l.plan]?.n||'—'}</td><td>${n}</td><td>${l.dur?mmss(l.dur):'—'}</td><td>${Math.round(v).toLocaleString('es-ES')}</td></tr>`}).join('');

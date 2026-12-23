@@ -44,6 +44,8 @@ const PLANS={
   ['escaladores','Escaladores','seg',3,30,45]]}
 };
 const DAYMAP={1:'PT',2:'EB',3:'HA',4:'PI',5:'TC',6:'CI',0:'CF'};
+// Cambios de un día suelto: fecha y sesión que toca en lugar de la habitual
+const CAMBIOS={'2026-12-24':'EB'};
 const FIN=['10 min sin parar: 10 sentadillas goblet con 22,5 kg, 10 flexiones, 20 escaladores.',
  'Cada minuto, 10 min: 8 flexiones y 8 remos con 22,5 kg; descansa lo que sobre.',
  '5 rondas de 40 s de trabajo y 20 s de descanso: saltos de tijera y escaladores.',

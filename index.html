@@ -37,15 +37,21 @@
     <div class="row"><label class="f"><input id="walkMin" inputmode="numeric" placeholder="60"><small>min</small></label><button class="tick" id="walkBtn" type="button" aria-pressed="false">Marcar</button></div>
   </section>
 
+  <section class="card" id="pesoCard" hidden>
+    <div class="cardhead"><h3>Toca pesarte</h3></div>
+    <p class="tip" id="pesoTxt"></p>
+    <label class="f"><input id="bw" inputmode="decimal" placeholder="Tu peso"><small>kg</small></label>
+  </section>
+
   <section id="session">
     <div class="goal"><div><span>Objetivo del día</span><b id="goalBig">0 / 0 series</b></div><div class="bar"><i id="goalBar"></i></div></div>
     <button class="btn big" id="startBtn" type="button">Empezar entrenamiento</button>
     <div id="list"></div>
     <section class="card" id="finBox"><div class="cardhead"><h3>Finisher (opcional)</h3></div><p class="tip" id="finTxt"></p>
-      <div class="row"><label class="f"><input id="finMin" inputmode="numeric" placeholder="Minutos"><small>min</small></label><label class="f"><input id="bw" inputmode="decimal" placeholder="Tu peso"><small>kg</small></label></div></section>
+      <div class="row"><label class="f"><input id="finMin" inputmode="numeric" placeholder="Minutos"><small>min</small></label></div></section>
     <button class="btn big ghost" id="endBtn" type="button" hidden>Terminar entrenamiento</button>
   </section>
-  <section class="card rest-day" id="restDay" hidden><h3>Hoy no hay pesas</h3><p class="tip">Tu hora de caminar y a recuperar. Si quieres apuntar tu peso:</p><label class="f"><input id="bw2" inputmode="decimal" placeholder="Tu peso"><small>kg</small></label></section>
+  <section class="card rest-day" id="restDay" hidden><h3>Hoy no hay pesas</h3><p class="tip">Tu hora de caminar y a recuperar.</p></section>
 </main>
 
 <main class="wrap" id="viewProg" hidden>
@@ -53,7 +59,7 @@
   <div class="stats" id="stats"></div>
   <section class="card"><div class="cardhead"><h3>Series por semana</h3></div><div class="chart" id="chSets"></div></section>
   <section class="card"><div class="cardhead"><h3>Peso de trabajo</h3><select id="exSel" aria-label="Ejercicio"></select></div><div class="chart" id="chEx"></div></section>
-  <section class="card"><div class="cardhead"><h3>Tu peso corporal</h3></div><div class="chart" id="chBw"></div></section>
+  <section class="card"><div class="cardhead"><h3>Tu peso corporal</h3></div><div class="chart" id="chBw"></div><p class="tip" id="pesoProx"></p></section>
   <section class="card"><div class="cardhead"><h3>Sesiones</h3></div><div class="scroll"><table class="hist"><thead><tr><th>Fecha</th><th>Sesión</th><th>Series</th><th>Tiempo</th><th>Kg movidos</th></tr></thead><tbody id="hist"></tbody></table></div><p class="tip" id="histEmpty">Tus sesiones aparecerán aquí.</p></section>
 </main>
 
