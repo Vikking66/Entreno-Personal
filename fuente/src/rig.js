@@ -15,10 +15,11 @@ export class Rig{
       r.ua=H('la1'+s).clone().sub(H('ua1'+s));r.fa=H('hand'+s).clone().sub(H('la1'+s));
       r.uaL=r.ua.length();r.faL=r.fa.length();
       const hinge=r.ua.clone().cross(r.fa).normalize();r.hu=hinge.clone();
-      const mid=H('f31'+s).clone(),idx=H('f21'+s),pin=H('f51'+s);r.hd=mid.clone().sub(H('hand'+s));r.hg=idx.clone().sub(pin).normalize();
-      r.handB=basis(r.hd,r.hg);r.palm=r.hd.clone().normalize().cross(r.hg).multiplyScalar(-sg).normalize();
-      // punto de agarre: bajo los nudillos, por el lado de la palma
-      r.grip=mid.clone().sub(H('hand'+s)).multiplyScalar(1.02).addScaledVector(r.palm,.030);
+      // mano: agarre y dedos calculados para la izquierda; la derecha es su reflejo
+      const N=M.mano,p=a=>V(a[0]*sg,a[1],a[2]),giro=a=>{const v=V(a[0],a[1]*sg,a[2]*sg),n=v.length();return new T.Quaternion().setFromAxisAngle(n?v.normalize():X,n)};
+      r.hd=p(N.largo);r.grip=p(N.bar);r.flat=p(N.suelo);
+      const ej=p(N.eje).normalize(),hdp=r.hd.clone().addScaledVector(ej,-r.hd.dot(ej)).normalize();r.gripB=basis(hdp,ej).invert();r.flatB=basis(r.hd,p(N.pulgar)).invert();
+      r.puno={};r.plana={};for(let f=1;f<=5;f++){r.puno[f]=N.puno[f].map(giro);r.plana[f]=N.plana[f].map(giro)}
       r.th=H('shin'+s).clone().sub(H('th1'+s));r.sh=H('foot'+s).clone().sub(H('shin'+s));r.thL=r.th.length();r.shL=r.sh.length();
       const fd=H('toe'+s).clone().sub(H('foot'+s));fd.y=0;r.footYaw=Math.atan2(fd.x,fd.z);
       r.ball=H('toe'+s).clone();r.ball.y=-this.sole;r.ankle=H('foot'+s).clone();
@@ -71,8 +72,8 @@ export class Rig{
     for(let k=0;k<6;k++){
       const gg=h.d?g:g; // el eje de agarre manda; la mano sigue al antebrazo
       const dd=hd.clone().addScaledVector(gg,-hd.dot(gg)).normalize();
-      hq=basis(dd,gg).multiply(r.handB.clone().invert());
-      const wr=tgt.clone().sub((h.flat?r.flat||(r.flat=r.hd.clone().multiplyScalar(.9).addScaledVector(r.palm,.022)):r.grip).clone().applyQuaternion(hq));
+      hq=basis(dd,gg).multiply(h.flat?r.flatB:r.gripB);
+      const wr=tgt.clone().sub((h.flat?r.flat:r.grip).clone().applyQuaternion(hq));
       o=this.ik(sh,wr,r.uaL,r.faL,pole);
       if(!h.d){hd=o.end.clone().sub(o.mid).normalize();if(h.w)hd.applyAxisAngle(g,h.w*rad*sg)}
     }
@@ -88,12 +89,9 @@ export class Rig{
     const T1=a=>Q().setFromAxisAngle(ax,tw*a).multiply(qf);
     this.set('la1'+s,o.mid,T1(.22));this.set('la2'+s,o.mid.clone().addScaledVector(ax,H_(this,'la2'+s).distanceTo(H_(this,'la1'+s))),T1(.72));
     this.set('hand'+s,o.end,hq);
-    const cu=1-(h.open||0),C=[0,[8,22,20],[62,82,45],[66,86,48],[70,88,50],[74,90,50]];
     for(let f=1;f<=5;f++){let par='hand'+s,q2=hq.clone();
-      for(let k=1;k<=3;k++){const n='f'+f+k+s,p=this.at(par,H_(this,n));
-        const axl=f===1?r.hd.clone().normalize():r.hg; // el pulgar cierra sobre los dedos
-        const an=(f===1?C[1][k-1]*1.4:C[f][k-1])*rad*cu*(f===1?-1:1)*sg;
-        q2=q2.clone().multiply(Q().setFromAxisAngle(axl,an));this.set(n,p,q2);par=n}}
+      for(let k=0;k<3;k++){const n='f'+f+(k+1)+s,p=this.at(par,H_(this,n));
+        q2=q2.clone().multiply(r.puno[f][k].clone().slerp(r.plana[f][k],h.open||0));this.set(n,p,q2);par=n}}
   }
 }
 const H_=(R,n)=>R.h[R.i[n]];

@@ -7,7 +7,7 @@ export function motor(M){
   // ---------- material de gimnasio
   const mt=(c,r,m)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),acero=mt(0xb9c0c6,.32,.75),goma=mt(0x39434a,.72,.05),verde=mt(0x2f8f80,.5,.05),tela=mt(0x2f8f80,.75,0),tapiz=mt(0x4a565d,.6,.02),pata=mt(0xdfe5e4,.45,.25),est=mt(0x9fd6c9,.9,0);
   const cil=(r,l,m,x=0,s=28)=>{const g=new T.CylinderGeometry(r,r,l,s);g.rotateZ(Math.PI/2);g.translate(x,0,0);return new T.Mesh(g,m)};
-  const redonda=(r,l,m,x)=>{const b=.012,p=[[0.02,-l/2],[r-b,-l/2],[r-.003,-l/2+.004],[r,-l/2+b],[r,l/2-b],[r-.003,l/2-.004],[r-b,l/2],[.02,l/2]].map(a=>new T.Vector2(...a)),g=new T.LatheGeometry(p,40);g.rotateZ(Math.PI/2);g.translate(x,0,0);return new T.Mesh(g,m)};
+  const redonda=(r,l,m,x)=>{const b=.012,p=[[.0004,-l/2],[r-b,-l/2],[r-.003,-l/2+.004],[r,-l/2+b],[r,l/2-b],[r-.003,l/2-.004],[r-b,l/2],[.0004,l/2]].map(a=>new T.Vector2(...a)),g=new T.LatheGeometry(p,40);g.rotateZ(Math.PI/2);g.translate(x,0,0);return new T.Mesh(g,m)};
   const G=(...c)=>{const g=new T.Group();g.add(...c);g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});e.sc.add(g);return g};
   const caja=(w,h,d,r,m)=>{const s=new T.Shape(),a=w/2-r,b=h/2-r;s.absarc(a,b,r,0,Math.PI/2);s.absarc(-a,b,r,Math.PI/2,Math.PI);s.absarc(-a,-b,r,Math.PI,1.5*Math.PI);s.absarc(a,-b,r,1.5*Math.PI,2*Math.PI);const g=new T.ExtrudeGeometry(s,{depth:d-2*.01,bevelEnabled:true,bevelSize:.008,bevelThickness:.01,bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2+.01);return new T.Mesh(g,m)};
   const lado=(f)=>[...f(1),...f(-1)];
